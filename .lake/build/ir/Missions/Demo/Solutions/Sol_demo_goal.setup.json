@@ -1,0 +1,11 @@
+{"plugins": [],
+ "package": "closedp2m",
+ "options": {"autoImplicit": false},
+ "name": "Missions.Demo.Solutions.Sol_demo_goal",
+ "isModule": false,
+ "importArts":
+ {"Missions.Demo.Core.Thm_sumSq_succ":
+  [["/Users/starikovskaya/Desktop/collaborative-lean-prover/.lake/build/lib/lean/Missions/Demo/Core/Thm_sumSq_succ.olean"]],
+  "Missions.Demo.Core.Defs":
+  [["/Users/starikovskaya/Desktop/collaborative-lean-prover/.lake/build/lib/lean/Missions/Demo/Core/Defs.olean"]]},
+ "dynlibs": []}

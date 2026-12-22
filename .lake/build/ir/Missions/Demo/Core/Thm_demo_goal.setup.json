@@ -1,0 +1,9 @@
+{"plugins": [],
+ "package": "closedp2m",
+ "options": {"autoImplicit": false},
+ "name": "Missions.Demo.Core.Thm_demo_goal",
+ "isModule": false,
+ "importArts":
+ {"Missions.Demo.Core.Defs":
+  [["/Users/starikovskaya/Desktop/collaborative-lean-prover/.lake/build/lib/lean/Missions/Demo/Core/Defs.olean"]]},
+ "dynlibs": []}

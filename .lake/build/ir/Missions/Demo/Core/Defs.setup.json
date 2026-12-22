@@ -1,0 +1,7 @@
+{"plugins": [],
+ "package": "closedp2m",
+ "options": {"autoImplicit": false},
+ "name": "Missions.Demo.Core.Defs",
+ "isModule": false,
+ "importArts": {},
+ "dynlibs": []}
