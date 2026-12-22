@@ -1,0 +1,17 @@
+name = "closedp2m"
+defaultTargets = ["Missions"]
+
+[leanOptions]
+autoImplicit = false
+
+# Pin Mathlib to ONE commit for the whole repository. This default is the
+# environment documented by prove2.me (Lean v4.33.1). Change both this and
+# lean-toolchain together, then run `lake update && lake exe cache get`.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "0df444a360eaa60ab8c11dca51a86af692955474"
+
+[[lean_lib]]
+name = "Missions"
+globs = ["Missions.+"]

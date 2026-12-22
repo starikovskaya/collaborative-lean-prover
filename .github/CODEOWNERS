@@ -1,0 +1,16 @@
+# Replace @starikovskaya and @starikovskaya with real GitHub teams
+# (or usernames). Enable "Require review from Code Owners" in branch protection.
+
+# Audited zones: only auditors may change definitions, goals, milestones, audit records.
+/Missions/*/Core/         @starikovskaya
+/Missions/*/audit/        @starikovskaya
+/Missions/*/source/       @starikovskaya
+/Missions/*/mission.yaml  @starikovskaya
+
+# The machinery that enforces the rules: only maintainers.
+/tools/                   @starikovskaya
+/.github/                 @starikovskaya
+/lakefile.toml            @starikovskaya
+/lean-toolchain           @starikovskaya
+/lake-manifest.json       @starikovskaya
+/AGENTS.md                @starikovskaya

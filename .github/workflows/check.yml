@@ -1,0 +1,78 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:      # manual full re-check
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# SECURITY: the checking scripts always come from the default branch ("trusted/"),
+# never from the pull request, so a PR cannot weaken the rules that judge it.
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: work, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { path: trusted, ref: "${{ github.event.repository.default_branch }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyyaml
+      - name: Rules, audit guard, status
+        working-directory: work
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin "${{ github.base_ref }}"
+            python ../trusted/tools/p2m.py --root . check --base "origin/${{ github.base_ref }}"
+            python ../trusted/tools/p2m.py --root . guard
+          else
+            python ../trusted/tools/p2m.py --root . check
+            python ../trusted/tools/p2m.py --root . guard --require-reviewed
+          fi
+          python ../trusted/tools/p2m.py --root . status
+
+  lean:
+    # Set the repository variable LEAN_RUNNER to e.g. self-hosted to use your own machine.
+    runs-on: ${{ vars.LEAN_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: work, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { path: trusted, ref: "${{ github.event.repository.default_branch }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyyaml
+      - name: Install elan (Lean toolchain manager)
+        run: |
+          if ! command -v lake >/dev/null 2>&1; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+            echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: work/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('work/lake-manifest.json', 'work/lean-toolchain') }}
+      - name: Fetch prebuilt Mathlib
+        working-directory: work
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+      - name: Lean checks
+        working-directory: work
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin "${{ github.base_ref }}"
+            python ../trusted/tools/p2m.py --root . check --lean --base "origin/${{ github.base_ref }}"
+          else
+            python ../trusted/tools/p2m.py --root . check --lean      # full check
+          fi

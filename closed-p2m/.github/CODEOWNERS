@@ -1,0 +1,16 @@
+# Replace @YOUR-ORG/auditors and @YOUR-ORG/maintainers with real GitHub teams
+# (or usernames). Enable "Require review from Code Owners" in branch protection.
+
+# Audited zones: only auditors may change definitions, goals, milestones, audit records.
+/Missions/*/Core/         @YOUR-ORG/auditors
+/Missions/*/audit/        @YOUR-ORG/auditors
+/Missions/*/source/       @YOUR-ORG/auditors
+/Missions/*/mission.yaml  @YOUR-ORG/auditors
+
+# The machinery that enforces the rules: only maintainers.
+/tools/                   @YOUR-ORG/maintainers
+/.github/                 @YOUR-ORG/maintainers
+/lakefile.toml            @YOUR-ORG/maintainers
+/lean-toolchain           @YOUR-ORG/maintainers
+/lake-manifest.json       @YOUR-ORG/maintainers
+/AGENTS.md                @YOUR-ORG/maintainers

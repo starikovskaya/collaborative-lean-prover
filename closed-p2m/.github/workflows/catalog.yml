@@ -1,0 +1,46 @@
+name: catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyyaml
+      - run: python tools/p2m.py catalog
+      # Always available: download the browsable library from the run page.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formal-library
+          path: |
+            site/
+            catalog/index.json
+      # Optional: publish as a website. WARNING: a Pages site may be publicly readable
+      # even for a private repository. Only enable (repository variable PAGES=true)
+      # after checking your plan's Pages access control.
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ vars.PAGES == 'true' }}
+        with: { path: site }
+
+  deploy:
+    needs: build
+    if: ${{ vars.PAGES == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

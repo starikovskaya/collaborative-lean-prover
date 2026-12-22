@@ -1,0 +1,16 @@
+name: Flag a statement
+description: A formal statement looks wrong, vacuous, or unfaithful to the source.
+labels: [flag]
+body:
+  - type: input
+    id: theorem
+    attributes:
+      label: Theorem
+      description: Mission/slug, for example Demo/sumSq_succ
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: Say what the Lean says, what the source says, and where they differ. A disproof is the strongest evidence.
+    validations: { required: true }

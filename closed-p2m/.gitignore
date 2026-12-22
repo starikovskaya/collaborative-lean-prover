@@ -1,0 +1,7 @@
+.lake/
+build/
+.p2m_tmp/
+__pycache__/
+*.olean
+site/
+catalog/index.json

@@ -1,0 +1,10 @@
+id: sumSq_succ
+lean_name: Demo.sumSq_succ
+kind: theorem
+audit: core
+role: milestone
+source: {ref: "S2"}
+description: |
+  Recurrence for the sum of squares: adding the next square (n+1)^2 to
+  the sum of the first n squares gives the sum of the first n+1 squares.
+tags: [elementary, recurrence]

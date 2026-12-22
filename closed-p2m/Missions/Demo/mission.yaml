@@ -1,0 +1,8 @@
+id: Demo
+title: Demo mission - sum of the first squares
+status: open            # draft | open | complete
+source:
+  title: Toy example (not a real paper)
+  url: ""
+captain: "@captain-github-username"
+goal: demo_goal
