@@ -1,0 +1,9 @@
+id: demo_goal
+lean_name: Demo.demo_goal
+kind: theorem
+audit: core
+role: goal
+source: {ref: "S1"}
+description: |
+  The sum of the first three squares, 1 + 4 + 9, equals 14.
+tags: [elementary, arithmetic]

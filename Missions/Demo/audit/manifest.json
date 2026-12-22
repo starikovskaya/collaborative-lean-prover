@@ -1,0 +1,40 @@
+{
+  "files": {
+    "Core/Defs.lean": {
+      "reviewed_at": "2026-12-15",
+      "reviewed_by": [
+        "example-auditor"
+      ],
+      "sha256": "2abf6435ae7862e0a82524d51cdf9f7f2e172df511eef81bf1636aaa027d6e1f"
+    },
+    "Core/Thm_demo_goal.card.yaml": {
+      "reviewed_at": "2026-12-15",
+      "reviewed_by": [
+        "example-auditor"
+      ],
+      "sha256": "78b0ec766f13aff8f7ce61a524a7635c831357e34346e5309634e37d21715628"
+    },
+    "Core/Thm_demo_goal.lean": {
+      "reviewed_at": "2026-12-15",
+      "reviewed_by": [
+        "example-auditor"
+      ],
+      "sha256": "d1dc0b49121da5c6b036777d5fa3575c6f111d6a2462f58a36f1498a54d742cf"
+    },
+    "Core/Thm_sumSq_succ.card.yaml": {
+      "reviewed_at": "2026-12-15",
+      "reviewed_by": [
+        "example-auditor"
+      ],
+      "sha256": "49bf8c8803c85e1559abcbea4eb704c689736da8ecb9170a11f63a0249da9516"
+    },
+    "Core/Thm_sumSq_succ.lean": {
+      "reviewed_at": "2026-12-15",
+      "reviewed_by": [
+        "example-auditor"
+      ],
+      "sha256": "d5ec64b17f417a349afc234c385f428c67247269cb14abafbe373246bdaab61c"
+    }
+  },
+  "version": 1
+}
