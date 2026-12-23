@@ -8,11 +8,11 @@
       "sha256": "2abf6435ae7862e0a82524d51cdf9f7f2e172df511eef81bf1636aaa027d6e1f"
     },
     "Core/Thm_demo_goal.card.yaml": {
-      "reviewed_at": "2026-12-15",
+      "reviewed_at": "2026-12-23",
       "reviewed_by": [
-        "example-auditor"
+        "starikovskaya"
       ],
-      "sha256": "78b0ec766f13aff8f7ce61a524a7635c831357e34346e5309634e37d21715628"
+      "sha256": "1a45c71e1597d8d80eec47b27873b72a0ac8484ae03c339652f351584768338e"
     },
     "Core/Thm_demo_goal.lean": {
       "reviewed_at": "2026-12-15",
