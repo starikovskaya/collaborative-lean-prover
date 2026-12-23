@@ -1,0 +1,7 @@
+id: two_plus_two
+lean_name: two_plus_two
+kind: theorem
+audit: agent
+description: |
+  Two plus two equals four.
+tags: [arithmetic]
