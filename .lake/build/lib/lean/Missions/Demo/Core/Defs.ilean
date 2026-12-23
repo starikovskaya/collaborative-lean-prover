@@ -1,1 +1,0 @@
-{"decls":{"Demo.sumSq":[2,0,5,34,3,4,3,9]},"directImports":[],"module":"Missions.Demo.Core.Defs","references":{"{\"c\":{\"m\":\"Init.Prelude\",\"n\":\"Nat\"}}":{"definition":null,"usages":[[3,12,3,15,"Demo.sumSq"],[3,18,3,21,"Demo.sumSq"]]},"{\"c\":{\"m\":\"Missions.Demo.Core.Defs\",\"n\":\"Demo.sumSq\"}}":{"definition":[3,4,3,9],"usages":[[5,13,5,18,"Demo.sumSq"]]}},"version":5}
