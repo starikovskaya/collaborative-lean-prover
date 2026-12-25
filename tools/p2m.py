@@ -38,6 +38,7 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("PyYAML is required:  pip install pyyaml")
 
+__version__ = "0.2"
 CLAIM_PREFIX = "claim"
 CLAIM_TTL_HOURS = 48
 
@@ -344,28 +345,67 @@ def git(root: Path, *args, check=True):
     return r
 
 
-def changed_files(repo: Repo, base: str, filt="AMDR"):
-    r = git(repo.root, "diff", "--name-status", f"--diff-filter={filt}", f"{base}...HEAD")
+def _parse_name_status(text: str):
     out = []
-    for line in r.stdout.splitlines():
+    for line in text.splitlines():
         parts = line.split("\t")
         out.append((parts[0][0], parts[-1], parts[1] if len(parts) > 2 else None))
     return out
 
 
+def changed_files(repo: Repo, base: str, filt="AMDR"):
+    """Files changed relative to `base`: commits on this branch, plus staged, unstaged and
+    untracked work in the working tree (so local checks see what CI will see)."""
+    merged: dict[str, tuple] = {}
+
+    def add(status, path, old):
+        prev = merged.get(path)
+        if prev:
+            if prev[0] == "A" and status == "M":
+                status = "A"
+            elif prev[0] == "A" and status == "D":
+                del merged[path]
+                return
+        merged[path] = (status, path, old)
+
+    committed = git(repo.root, "diff", "--name-status", f"{base}...HEAD").stdout
+    for st, path, old in _parse_name_status(committed):
+        add(st, path, old)
+    worktree = git(repo.root, "diff", "--name-status", "HEAD").stdout
+    for st, path, old in _parse_name_status(worktree):
+        add(st, path, old)
+    untracked = git(repo.root, "ls-files", "--others", "--exclude-standard").stdout.splitlines()
+    for path in untracked:
+        if path not in merged:
+            merged[path] = ("A", path, None)
+    return [v for v in merged.values() if v[0] in filt]
+
+
 IMMUTABLE = re.compile(r"^Missions/[^/]+/(Theorems|Solutions|Definitions)/[^/]+\.(lean|md)$")
 
 
+def mission_gone(repo: Repo, m: str) -> bool:
+    d = repo.root / "Missions" / m
+    return not d.exists() or not any(p.is_file() and p.name != ".DS_Store" for p in d.rglob("*"))
+
+
 def immutability_checks(repo: Repo, rpt: Report, base: str):
+    removed = set()
     for status, path, old in changed_files(repo, base):
         for pth in {path, old} - {None}:
             if IMMUTABLE.match(pth) and status in ("M", "D", "R"):
+                m = pth.split("/")[1]
+                if status == "D" and mission_gone(repo, m):
+                    removed.add(m)
+                    continue
                 rpt.err(f"{pth}: statements, definitions and solutions are immutable ({status}). "
                         f"Add a new file instead.")
         if re.match(r"^(tools/|\.github/|lakefile|lean-toolchain|lake-manifest|AGENTS\.md)", path):
             rpt.warn(f"{path}: protected path - needs maintainer review.")
         if re.match(r"^Missions/[^/]+/(Core|audit|source)/", path) or path.endswith("mission.yaml"):
             rpt.warn(f"{path}: audited zone - needs auditor review.")
+    for m in sorted(removed):
+        rpt.warn(f"mission {m} is being removed entirely (needs auditor review).")
 
 
 # --------------------------------------------------------------------------- status
@@ -672,8 +712,37 @@ def cmd_new(args):
     return 0
 
 
+ALLOWED_AGENT = re.compile(r"^Missions/[^/]+/(Theorems|Solutions|Definitions)/[^/]+\.(lean|md|yaml)$")
+ALLOWED_CORE = re.compile(r"^Missions/[^/]+/(Core/[^/]+|audit/.+|source/.+|mission\.yaml)$")
+
+
+def porcelain_paths(repo: Repo) -> list[str]:
+    paths = []
+    for line in git(repo.root, "status", "--porcelain", "-uall").stdout.splitlines():
+        p = line[3:]
+        if " -> " in p:
+            p = p.split(" -> ")[-1]
+        paths.append(p.strip('"'))
+    return paths
+
+
 def cmd_submit(args):
     repo = Repo(args.root)
+    branch = git(repo.root, "branch", "--show-current").stdout.strip()
+    if branch == args.main:
+        print(f"You are on `{args.main}`. Create or claim a branch first (see `claim`).")
+        return 1
+    paths = porcelain_paths(repo)
+    allowed = [p for p in paths if ALLOWED_AGENT.match(p) or (args.include_core and ALLOWED_CORE.match(p))]
+    stray = [p for p in paths if p not in allowed]
+    if stray:
+        print("Refusing to submit: these changed files are outside the allowed folders:")
+        for p in stray:
+            print(f"  {p}")
+        print("Delete or restore them (git restore / git clean), or commit them yourself if intended."
+              + ("" if args.include_core else "\nAudited files (Core/, audit/, source/) need --include-core."))
+        return 1
+    git(repo.root, "fetch", "origin", args.main, check=False)
     if not args.force:
         rpt = Report()
         static_checks(repo, rpt)
@@ -681,7 +750,8 @@ def cmd_submit(args):
         if rpt.show():
             print("fix the errors above (or use --force)")
             return 1
-    git(repo.root, "add", "-A")
+    if allowed:
+        git(repo.root, "add", "-A", "--", *allowed)
     if git(repo.root, "diff", "--cached", "--quiet", check=False).returncode != 0:
         git(repo.root, "commit", "-m", args.message)
     r = subprocess.run(["git", "-C", str(repo.root), "push", "-u", "origin", "HEAD"])
@@ -767,9 +837,12 @@ def call_chat(args, system: str, user: str) -> str:
                                               "anthropic-version": "2023-06-01"})
         pick = lambda d: "".join(b.get("text", "") for b in d["content"])
     else:
-        body = json.dumps({"model": args.model, "temperature": 0,
-                           "messages": [{"role": "system", "content": system},
-                                        {"role": "user", "content": user}]}).encode()
+        payload = {"model": args.model, "temperature": 0,
+                   "messages": [{"role": "system", "content": system},
+                                {"role": "user", "content": user}]}
+        if getattr(args, "no_think", False):
+            payload["reasoning_effort"] = "none"   # Ollama maps this to think=false for Qwen3-style models
+        body = json.dumps(payload).encode()
         req = urllib.request.Request(args.endpoint.rstrip("/") + "/chat/completions", data=body,
                                      headers={"Content-Type": "application/json",
                                               "Authorization": "Bearer " + os.environ.get("P2M_API_KEY", "none")})
@@ -904,6 +977,7 @@ def cmd_search(args):
 # --------------------------------------------------------------------------- main
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", action="version", version=f"p2m {__version__}")
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent), help="repository root")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -938,7 +1012,9 @@ def main(argv=None):
     p.add_argument("--main", default="main")
     p.add_argument("--template")
     p.add_argument("--auto-merge", action="store_true")
-    p.add_argument("--force", action="store_true")
+    p.add_argument("--force", action="store_true", help="skip the rule checks (never skips the folder guard)")
+    p.add_argument("--include-core", action="store_true",
+                   help="also stage audited files (Core/, audit/, source/, mission.yaml): captains and auditors only")
     p.set_defaults(fn=cmd_submit)
 
     p = sub.add_parser("freeze")
@@ -958,6 +1034,8 @@ def main(argv=None):
                    help="base URL for --provider openai (default: local Ollama)")
     p.add_argument("--model", default="qwen2.5:14b", help="e.g. a local model, gpt-..., or claude-sonnet-5-5")
     p.add_argument("--timeout", type=int, default=600)
+    p.add_argument("--no-think", action="store_true",
+                   help="send reasoning_effort=none (switches off thinking on Ollama/Qwen3; some other servers reject it)")
     p.add_argument("--dry-run", action="store_true", help="print the prompts, call nothing")
     p.set_defaults(fn=cmd_readback)
 
