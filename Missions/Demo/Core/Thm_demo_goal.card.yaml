@@ -5,5 +5,5 @@ audit: core
 role: goal
 source: {ref: "S1"}
 description: |
-  The sum of the first three squares, 1 + 4 + 9, equals 14.
+  The sum of the first three squares, 1 + 4 + 9, equals 14 (rehearsal edit).
 tags: [elementary, arithmetic]
