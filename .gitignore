@@ -6,3 +6,4 @@ __pycache__/
 site/
 catalog/index.json
 .venv/
+.DS_Store
